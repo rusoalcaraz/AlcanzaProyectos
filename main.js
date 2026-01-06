@@ -1,4 +1,5 @@
 const COOKIE_KEY = "alcanza_cookie_consent_v1";
+const CONTACT_EMAIL = "contacto@alcanzaproyectosdetics.com";
 
 function qs(selector, root = document) {
   return root.querySelector(selector);
@@ -103,7 +104,19 @@ function initContactForm() {
   const hint = qs("#form-hint");
   if (!form || !(form instanceof HTMLFormElement) || !hint) return;
 
-  form.addEventListener("submit", (event) => {
+  const setHint = (message) => {
+    hint.textContent = message;
+  };
+
+  const buildMailtoUrl = ({ nombre, correo, mensaje }) => {
+    const subject = `Contacto landing: ${nombre}`;
+    const body = `Nombre: ${nombre}\nCorreo: ${correo}\n\nMensaje:\n${mensaje}\n`;
+    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(body)}`;
+  };
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const data = new FormData(form);
@@ -112,14 +125,43 @@ function initContactForm() {
     const mensaje = String(data.get("mensaje") || "").trim();
 
     if (!nombre || !correo || !mensaje) {
-      hint.textContent =
-        "Completa los campos para enviar tu mensaje.";
+      setHint("Completa los campos para enviar tu mensaje.");
       return;
     }
 
-    hint.textContent =
-      "Mensaje listo. Integra un backend o correo para enviarlo.";
-    form.reset();
+    setHint("Enviando…");
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, correo, mensaje }),
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        const serverError =
+          payload && payload.error ? String(payload.error) : "";
+        setHint(
+          serverError
+            ? `No se pudo enviar: ${serverError}`
+            : "No se pudo enviar el mensaje desde el servidor."
+        );
+        return;
+      }
+
+      setHint(
+        "Listo. Recibimos tu mensaje y te contactaremos pronto."
+      );
+      form.reset();
+    } catch (_error) {
+      setHint("No se pudo conectar al servidor. Abriendo tu correo…");
+      window.location.href = buildMailtoUrl({
+        nombre,
+        correo,
+        mensaje,
+      });
+    }
   });
 }
 

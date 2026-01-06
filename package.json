@@ -1,0 +1,13 @@
+{
+  "name": "alcanza-proyectos-landing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "nodemailer": "^6.9.16"
+  }
+}
